@@ -7,6 +7,7 @@ library(tidyverse)
 library(rgbif)
 library(ftolr)
 library(ape)
+library(sf)
 
 # GBIF record search
 ferns_gbif <- occ_search(
@@ -72,14 +73,12 @@ species_list <- ferns_grid |>
   distinct(species_tree) |>
   mutate(in_tree = species_tree %in% fern_tree$tip.label)
 
-
 thely_tree <- keep.tip(
   fern_tree,
   species_list |>
     filter(in_tree) |>
     pull(species_tree)
 )
-
 
 # make my function
 calc_pd <- function(species, tree){
@@ -97,6 +96,47 @@ pd_by_cell <- ferns_grid |>
     .groups = "drop"
   )
 
+
+# prepare map
+country_list <- c(
+  "Mexico", "Guatemala", "Belize", "El Salvador",
+  "Honduras", "Nicaragua", "Costa Rica", "Panama"
+)
+
+mid_america <- rnaturalearth::ne_countries(
+  country = country_list,
+  scale = "medium",
+  returnclass = "sf"
+)
+
+
+# figure 1 : species richness map
+richness_map <- ggplot() +
+  geom_sf(data =mid_america,
+          fill = "grey90",
+          color = "grey60") +
+  geom_tile(
+    data = richness,
+    aes(
+      x = long_cell,
+      y = lat_cell,
+      fill = richness
+    )
+  ) +
+  scale_fill_viridis_c() +
+  # Keep the western extent automatic; cap the east at 60°W
+  coord_sf(xlim = c(NA, -70)) +
+  labs(
+    x = NULL,
+    y = NULL,
+    fill = "Richness"
+  ) +
+  theme_bw()
+
+ggsave("results/richness_map.png", richness_map)
+
+
+# figure 2 : richness vs PD by grid cell
 
 
 

@@ -5,6 +5,8 @@ dir.create("results", showWarnings = FALSE)
 # load packages
 library(tidyverse)
 library(rgbif)
+library(ftolr)
+library(ape)
 
 # GBIF record search
 ferns_gbif <- occ_search(
@@ -55,6 +57,46 @@ ferns_grid <- ferns |>
 # comm matrix
 comm_matrix <- ferns_grid |>
   pivot_wider(names_from = species, values_from = present, values_fill = 0)
+
+# species richness
+richness <- ferns_grid |>
+  count(lat_cell, long_cell, name = "richness")
+
+# phylogenetic diversity analysis
+fern_tree <- ft_tree(drop_og = TRUE)
+
+ferns_grid <- ferns_grid |>
+  mutate(species_tree = str_replace(species, " ", "_"))
+
+species_list <- ferns_grid |>
+  distinct(species_tree) |>
+  mutate(in_tree = species_tree %in% fern_tree$tip.label)
+
+
+thely_tree <- keep.tip(
+  fern_tree,
+  species_list |>
+    filter(in_tree) |>
+    pull(species_tree)
+)
+
+
+# make my function
+calc_pd <- function(species, tree){
+  sub_tree <- keep.tip(tree, species)
+  sum(sub_tree$edge.length)
+}
+
+pd_by_cell <- ferns_grid |>
+  filter(species_tree %in% thely_tree$tip.label) |>
+  group_by(lat_cell, long_cell) |>
+  filter(n() >= 2) |>
+  summarize(
+    richness = n(),
+    pd = calc_pd(species_tree, thely_tree),
+    .groups = "drop"
+  )
+
 
 
 

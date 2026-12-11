@@ -152,8 +152,34 @@ pd_richness_plot <- ggplot(
   )+
   theme_bw()
 
-ggsave("results/PD_richness_plot.png", pd_richness_plot)  
+ggsave("results/pd_richness_plot.png", pd_richness_plot)
 
+
+# figure 3 : phylogenetic diversity map
+pd_map <- ggplot()+
+  geom_sf(
+    data = mid_america,
+    fill = "grey90",
+    color = "grey60"
+  )+
+  geom_tile(
+    data = pd_by_cell,
+    aes(
+      x = long_cell,
+      y = lat_cell,
+      fill = pd
+    )
+  )+
+  scale_fill_viridis_c()+
+  coord_sf(xlim = c(NA, -70))+
+  labs(
+    x = NULL,
+    y = NULL,
+    fill = "Phylogenetic diversity"
+  )+
+  theme_bw()
+
+ggsave("results/pd_map.png", pd_map)
 
 
 

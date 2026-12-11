@@ -137,6 +137,22 @@ ggsave("results/richness_map.png", richness_map)
 
 
 # figure 2 : richness vs PD by grid cell
+pd_richness_plot <- ggplot(
+  pd_by_cell,
+  aes(
+    x = richness,
+    y = pd
+  )
+) +
+  geom_point()+
+  geom_smooth()+
+  labs(
+    x = "Species richness",
+    y = "Phylogenetic diversity (PD)"
+  )+
+  theme_bw()
+
+ggsave("results/PD_richness_plot.png", pd_richness_plot)  
 
 
 

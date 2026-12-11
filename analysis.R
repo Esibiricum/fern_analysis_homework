@@ -16,7 +16,20 @@ ferns_gbif <- occ_search(
   limit = 10000
 )
 
+# select data
+ferns_raw <- ferns_gbif$data
+ferns_raw <- ferns_raw |>
+  select(
+    key, species, scientificName, taxonRank,
+    decimalLatitude, decimalLongitude, coordinateUncertaintyInMeters,
+    year, institutionCode, catalogNumber
+  )
 
+# save raw data
+write_csv(ferns_raw, "data_raw/Thelypteridaceae_midamerica_gbif.csv")
+
+# read raw data
+ferns_raw <- read_csv("data_raw/Thelypteridaceae_midamerica_gbif.csv")
 
 
 

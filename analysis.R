@@ -1,3 +1,5 @@
+# 1. prepare for analysis
+
 # set up folders
 dir.create("data_raw", showWarnings = FALSE)
 dir.create("results", showWarnings = FALSE)
@@ -43,6 +45,9 @@ ferns <- ferns_raw |>
   select(species, lat = decimalLatitude, long = decimalLongitude) |>
   distinct()
 
+
+# 2. make grid
+
 # decide grid size
 grid_size <- 0.4
 
@@ -55,6 +60,9 @@ ferns_grid <- ferns |>
   distinct(species, lat_cell, long_cell) |>
   mutate(present =  1)
 
+
+# 3. calculate species richness
+
 # comm matrix
 comm_matrix <- ferns_grid |>
   pivot_wider(names_from = species, values_from = present, values_fill = 0)
@@ -63,12 +71,16 @@ comm_matrix <- ferns_grid |>
 richness <- ferns_grid |>
   count(lat_cell, long_cell, name = "richness")
 
-# phylogenetic diversity analysis
+
+# 4. calculate phylogenetic diversity
+
+# download FTOL tree
 fern_tree <- ft_tree(drop_og = TRUE)
 
 ferns_grid <- ferns_grid |>
   mutate(species_tree = str_replace(species, " ", "_"))
 
+# make species list of ferns from GBIF
 species_list <- ferns_grid |>
   distinct(species_tree) |>
   mutate(in_tree = species_tree %in% fern_tree$tip.label)
@@ -80,12 +92,13 @@ thely_tree <- keep.tip(
     pull(species_tree)
 )
 
-# make my function
+# make my function for PD
 calc_pd <- function(species, tree){
   sub_tree <- keep.tip(tree, species)
   sum(sub_tree$edge.length)
 }
 
+# calculate species richness and PD
 pd_by_cell <- ferns_grid |>
   filter(species_tree %in% thely_tree$tip.label) |>
   group_by(lat_cell, long_cell) |>
@@ -96,6 +109,8 @@ pd_by_cell <- ferns_grid |>
     .groups = "drop"
   )
 
+
+# 5. make figures
 
 # prepare map
 country_list <- c(

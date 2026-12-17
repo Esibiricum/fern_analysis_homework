@@ -27,7 +27,7 @@ ferns_raw <- ferns_raw |>
   select(
     key, species, scientificName, taxonRank,
     decimalLatitude, decimalLongitude, coordinateUncertaintyInMeters,
-    year, institutionCode, catalogNumber
+    year, country, institutionCode, catalogNumber
   )
 
 # save raw data
@@ -42,8 +42,11 @@ ferns <- ferns_raw |>
   mutate(coordinateUncertaintyInMeters =
            replace_na(coordinateUncertaintyInMeters, 0)) |>
   filter(coordinateUncertaintyInMeters <= 20000) |>
-  select(species, lat = decimalLatitude, long = decimalLongitude) |>
+  select(species, lat = decimalLatitude, long = decimalLongitude, country) |>
   distinct()
+
+ferns |>
+  count(country)
 
 
 # 2. make grid
@@ -51,7 +54,7 @@ ferns <- ferns_raw |>
 # decide grid size
 grid_size <- 0.4
 
-# grid
+# species grid
 ferns_grid <- ferns |>
   mutate(
     lat_cell = floor(lat / grid_size) * grid_size + grid_size / 2,
@@ -60,25 +63,31 @@ ferns_grid <- ferns |>
   distinct(species, lat_cell, long_cell) |>
   mutate(present =  1)
 
-
-# 3. calculate species richness
-
 # comm matrix
 comm_matrix <- ferns_grid |>
   pivot_wider(names_from = species, values_from = present, values_fill = 0)
 
+
+# 3. calculate species richness and phylogenetic diversity
+
 # species richness
 richness <- ferns_grid |>
   count(lat_cell, long_cell, name = "richness")
-
-
-# 4. calculate phylogenetic diversity
 
 # download FTOL tree
 fern_tree <- ft_tree(drop_og = TRUE)
 
 ferns_grid <- ferns_grid |>
   mutate(species_tree = str_replace(species, " ", "_"))
+
+# count species overall (not per grid cell) in ferns_grid and fern_tree
+ferns_grid |>
+  distinct(species_tree) |>
+  summarize(
+    total = n(),
+    in_tree = sum(species_tree %in% fern_tree$tip.label),
+    not_in_tree = sum(!species_tree %in% fern_tree$tip.label)
+  )
 
 # make species list of ferns from GBIF
 species_list <- ferns_grid |>
@@ -109,8 +118,10 @@ pd_by_cell <- ferns_grid |>
     .groups = "drop"
   )
 
+r_spearman <- cor(pd_by_cell$richness, pd_by_cell$pd, method = "spearman")
 
-# 5. make figures
+
+# 4. make figures
 
 # prepare map
 country_list <- c(
@@ -161,6 +172,10 @@ pd_richness_plot <- ggplot(
 ) +
   geom_point()+
   geom_smooth()+
+  annotate(
+    "text", x = -Inf, y = Inf, hjust = -0.1, vjust = 1.5,
+    label = paste0("Spearman r = ", round(r_spearman, 2))
+  )+
   labs(
     x = "Species richness",
     y = "Phylogenetic diversity (PD)"
@@ -195,6 +210,8 @@ pd_map <- ggplot()+
   theme_bw()
 
 ggsave("results/pd_map.png", pd_map)
+
+
 
 
 
